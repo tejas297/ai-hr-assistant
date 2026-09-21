@@ -1,4 +1,3 @@
-
 1. Data extraction layer has been done
     extract the data from the pdfs and use fixed sized chunking strategy.
 2. pgvector databased system running in docker using compose file. and enable the pgvector extension in postgrasql. 
@@ -16,3 +15,5 @@
 database 
 u - postgres
 p - Tejas12345
+
+11. metrics implemented, with promtheus and grafana for visualization. we can store logs in tools like ELK stack, cloudwatch for debugging, auditing, operations.

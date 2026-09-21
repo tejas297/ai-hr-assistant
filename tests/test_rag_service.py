@@ -1,5 +1,7 @@
+import os
 from unittest.mock import Mock, patch
 
+from app.llm.groq_client import GroqClient
 from app.rag.rag_service import RAGService, split_reasoning
 
 
@@ -98,3 +100,20 @@ def test_rag_does_not_call_llm_when_no_chunks_found():
     )
 
     assert llm.called is False
+
+
+def test_groq_client_logs_prompt_and_response_sizes(caplog):
+    fake_response = Mock()
+    fake_response.choices = [Mock(message=Mock(content="Model answer"))]
+
+    fake_client = Mock()
+    fake_client.chat.completions.create.return_value = fake_response
+
+    with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}):
+        with patch("app.llm.groq_client.Groq", return_value=fake_client):
+            with caplog.at_level("INFO"):
+                client = GroqClient()
+                client.generate("What is the leave policy?")
+
+    assert any("LLM input size" in record.message for record in caplog.records)
+    assert any("LLM output size" in record.message for record in caplog.records)
