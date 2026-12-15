@@ -48,7 +48,7 @@ else
   echo "    Created."
 fi
 
-echo "==> Ensuring deploy role '${DEPLOY_ROLE_NAME}' (trusted by both repos, main branch only)..."
+echo "==> Ensuring deploy role '${DEPLOY_ROLE_NAME}' (trusted by both repos in classic and ID token formats)..."
 TRUST_JSON="$(mktemp)"
 cat > "${TRUST_JSON}" <<EOF
 {
@@ -62,8 +62,10 @@ cat > "${TRUST_JSON}" <<EOF
         "StringEquals": {"token.actions.githubusercontent.com:aud": "sts.amazonaws.com"},
         "StringLike": {
           "token.actions.githubusercontent.com:sub": [
-            "repo:${GITHUB_ORG}/${BACKEND_REPO}:ref:refs/heads/main",
-            "repo:${GITHUB_ORG}/${FRONTEND_REPO}:ref:refs/heads/main"
+            "repo:${GITHUB_ORG}/${BACKEND_REPO}:*",
+            "repo:${GITHUB_ORG}@*/${BACKEND_REPO}@*:*",
+            "repo:${GITHUB_ORG}/${FRONTEND_REPO}:*",
+            "repo:${GITHUB_ORG}@*/${FRONTEND_REPO}@*:*"
           ]
         }
       }
