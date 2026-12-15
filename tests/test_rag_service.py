@@ -115,5 +115,8 @@ def test_groq_client_logs_prompt_and_response_sizes(caplog):
                 client = GroqClient()
                 client.generate("What is the leave policy?")
 
+    assert fake_client.chat.completions.create.call_args.kwargs["model"] == (
+        "openai/gpt-oss-20b"
+    )
     assert any("LLM input size" in record.message for record in caplog.records)
     assert any("LLM output size" in record.message for record in caplog.records)

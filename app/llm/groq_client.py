@@ -24,7 +24,7 @@ class GroqClient(LLMClient):
         if not prompt.strip():
             raise ValueError("Prompt cannot be empty")
 
-        model = "qwen/qwen3.6-27b"
+        model = "openai/gpt-oss-20b"
         prompt_size_chars = len(prompt)
         prompt_size_bytes = len(prompt.encode("utf-8"))
         logger.info(
