@@ -218,6 +218,14 @@ echo "    Attached inline policy 'ecs-infra'."
 echo "    NOTE: if the ECS deploy step reports an AccessDenied on this role,"
 echo "    the error names the missing action; add it to the 'ecs-infra' policy."
 
+echo "==> Ensuring ECS service-linked role..."
+if aws iam get-role --role-name AWSServiceRoleForECS >/dev/null 2>&1; then
+  echo "    Already exists."
+else
+  aws iam create-service-linked-role --aws-service-name ecs.amazonaws.com >/dev/null
+  echo "    Created."
+fi
+
 rm -f "${TRUST_JSON}" "${POLICY_JSON}" "${ECS_TRUST}" "${INFRA_TRUST}" "${INFRA_POLICY}"
 
 DEPLOY_ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/${DEPLOY_ROLE_NAME}"

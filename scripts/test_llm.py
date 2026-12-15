@@ -6,7 +6,7 @@ from app.llm.groq_client import GroqClient
 load_dotenv()
 
 
-def main(): 
+def main():
     llm = GroqClient()
 
     prompt = """
