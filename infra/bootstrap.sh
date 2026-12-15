@@ -215,8 +215,9 @@ EOF
 aws iam put-role-policy --role-name "${INFRA_ROLE_NAME}" \
   --policy-name ecs-infra --policy-document "file://${INFRA_POLICY}"
 echo "    Attached inline policy 'ecs-infra'."
-echo "    NOTE: if the ECS deploy step reports an AccessDenied on this role,"
-echo "    the error names the missing action; add it to the 'ecs-infra' policy."
+aws iam attach-role-policy --role-name "${INFRA_ROLE_NAME}" \
+  --policy-arn arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRoleforExpressGatewayServices
+echo "    Attached AmazonECSInfrastructureRoleforExpressGatewayServices."
 
 echo "==> Ensuring ECS service-linked role..."
 if aws iam get-role --role-name AWSServiceRoleForECS >/dev/null 2>&1; then
