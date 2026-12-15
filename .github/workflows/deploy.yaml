@@ -18,8 +18,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      # Dummy URL: tests use fakes/mocks and never connect.
+      # Dummy values: tests use fakes/mocks and never connect.
       DATABASE_URL: postgresql+psycopg2://user:pass@localhost:5432/db
+      GROQ_API_KEY: ci-dummy-key
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
