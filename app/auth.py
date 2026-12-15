@@ -1,3 +1,4 @@
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -5,14 +6,41 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 
+logger = logging.getLogger(__name__)
+
 security = HTTPBearer(auto_error=False)
 
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "hr-assistant-dev-secret-key")
+APP_ENV = os.getenv("APP_ENV", "dev").lower()
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8
 
-ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+
+if APP_ENV in ("prod", "production"):
+    _missing = [
+        name
+        for name, value in (
+            ("JWT_SECRET_KEY", SECRET_KEY),
+            ("ADMIN_USERNAME", ADMIN_USERNAME),
+            ("ADMIN_PASSWORD", ADMIN_PASSWORD),
+        )
+        if not value
+    ]
+    if _missing:
+        raise RuntimeError(
+            "Missing required admin env vars in production: "
+            + ", ".join(_missing)
+        )
+else:
+    if not SECRET_KEY:
+        SECRET_KEY = "hr-assistant-dev-secret-key"
+        logger.warning("JWT_SECRET_KEY not set, using insecure dev default")
+    if not ADMIN_USERNAME:
+        ADMIN_USERNAME = "admin"
+    if not ADMIN_PASSWORD:
+        ADMIN_PASSWORD = "admin123"
 
 
 def create_access_token(username: str) -> str:
