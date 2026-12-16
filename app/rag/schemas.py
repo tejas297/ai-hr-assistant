@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -12,3 +12,4 @@ class RAGResponse:
     answer: str
     sources: list[Source]
     reasoning: str = ""
+    suggestions: list[str] = field(default_factory=list)

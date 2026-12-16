@@ -22,6 +22,7 @@ class ChatResponse(BaseModel):
     answer: str
     sources: list[SourceResponse]
     reasoning: str = ""
+    suggestions: list[str] = []
 
 
 class UploadResponse(BaseModel):

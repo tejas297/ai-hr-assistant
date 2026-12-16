@@ -72,6 +72,7 @@ def chat(
     return ChatResponse(
         answer=result.answer,
         reasoning=result.reasoning,
+        suggestions=result.suggestions,
         sources=[
             {
                 "document_name": source.document_name,

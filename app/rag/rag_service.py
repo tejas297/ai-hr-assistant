@@ -11,6 +11,7 @@ from app.rag.context_builder import build_context_from_documents
 from app.rag.prompt_builder import build_answer_chain, build_prompt
 from app.rag.schemas import RAGResponse, Source
 from app.retrieval.retriever import HRPolicyRetriever
+from app.retrieval.topics import list_available_topics
 
 
 def split_reasoning(response: str) -> tuple[str, str]:
@@ -100,6 +101,7 @@ class RAGService:
                         "in the available HR policies."
                     ),
                     sources=[],
+                    suggestions=list_available_topics(db),
                 )
 
             context = build_context_from_documents(documents)
