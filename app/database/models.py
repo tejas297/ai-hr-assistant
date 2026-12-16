@@ -1,8 +1,8 @@
 from datetime import datetime
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from pgvector.sqlalchemy import Vector
 
 
 class Base(DeclarativeBase):
@@ -42,6 +42,7 @@ class DocumentChunk(Base):
         Vector(384),
         nullable=False,
     )
+
 
 class Conversation(Base):
     __tablename__ = "conversations"

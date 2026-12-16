@@ -1,13 +1,17 @@
 import json
 import logging
-import time
 from contextvars import ContextVar
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
 try:
-    from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+    from prometheus_client import (
+        CONTENT_TYPE_LATEST,
+        Counter,
+        Histogram,
+        generate_latest,
+    )
 except ImportError:  # pragma: no cover
 
     class _DummyMetric:
@@ -22,7 +26,6 @@ except ImportError:  # pragma: no cover
 
         def observe(self, *args, **kwargs):
             return None
-
 
     def generate_latest():
         return b""
@@ -90,7 +93,7 @@ RAG_ERRORS = Counter(
 class StructuredJsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, Any] = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),
@@ -173,7 +176,9 @@ def log_request_end(
     )
 
 
-def record_llm_call(model: str, prompt: str, output: str | None, duration_seconds: float) -> None:
+def record_llm_call(
+    model: str, prompt: str, output: str | None, duration_seconds: float
+) -> None:
     input_size = len(prompt or "")
     output_size = len(output or "")
 
@@ -217,7 +222,9 @@ def record_llm_error(model: str, error: Exception, duration_seconds: float) -> N
     )
 
 
-def record_rag_query(question: str, results_count: int, duration_seconds: float) -> None:
+def record_rag_query(
+    question: str, results_count: int, duration_seconds: float
+) -> None:
     RAG_QUERIES.inc()
     RAG_RESULT_COUNT.observe(results_count)
     RAG_LATENCY.observe(duration_seconds)

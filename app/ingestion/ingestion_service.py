@@ -1,9 +1,9 @@
 from sqlalchemy.orm import Session
 
-from app.ingestion.pdf_loader import extract_text_from_pdf
+from app.database.models import DocumentChunk
 from app.ingestion.chunker import chunk_pages
 from app.ingestion.embedding import generate_embedding
-from app.database.models import DocumentChunk
+from app.ingestion.pdf_loader import extract_text_from_pdf
 
 
 def ingest_pdf(
@@ -24,18 +24,13 @@ def ingest_pdf(
     chunks = chunk_pages(pages)
 
     if not chunks:
-        raise ValueError(
-            f"No text chunks found in document: {document_name}"
-        )
+        raise ValueError(f"No text chunks found in document: {document_name}")
 
     # 3. Generate embeddings and prepare database records
     document_chunks = []
 
     for chunk in chunks:
-
-        embedding = generate_embedding(
-            chunk["content"]
-        )
+        embedding = generate_embedding(chunk["content"])
 
         document_chunk = DocumentChunk(
             document_name=document_name,

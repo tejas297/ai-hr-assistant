@@ -5,16 +5,13 @@ from app.database.models import Conversation, Message
 
 
 class ConversationService:
-
     def get_or_create_conversation(
         self,
         db: Session,
         session_id: str,
     ) -> Conversation:
 
-        statement = select(Conversation).where(
-            Conversation.session_id == session_id
-        )
+        statement = select(Conversation).where(Conversation.session_id == session_id)
 
         conversation = db.scalar(statement)
 
@@ -40,9 +37,7 @@ class ConversationService:
     ) -> Message:
 
         if role not in {"user", "assistant"}:
-            raise ValueError(
-                "role must be either 'user' or 'assistant'"
-            )
+            raise ValueError("role must be either 'user' or 'assistant'")
 
         message = Message(
             conversation_id=conversation_id,
@@ -64,9 +59,7 @@ class ConversationService:
 
         statement = (
             select(Message)
-            .where(
-                Message.conversation_id == conversation_id
-            )
+            .where(Message.conversation_id == conversation_id)
             .order_by(
                 Message.created_at,
                 Message.id,
@@ -84,9 +77,7 @@ class ConversationService:
 
         statement = (
             select(Message)
-            .where(
-                Message.conversation_id == conversation_id
-            )
+            .where(Message.conversation_id == conversation_id)
             .order_by(
                 Message.created_at.desc(),
                 Message.id.desc(),

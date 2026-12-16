@@ -1,7 +1,6 @@
 from app.database.connection import SessionLocal
-from app.retrieval.search import search_similar_chunks
 from app.rag.context_builder import build_context
-
+from app.retrieval.search import search_similar_chunks
 
 QUERY = "What is the approval process for IT assets?"
 

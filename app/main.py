@@ -1,7 +1,7 @@
 import logging
 import os
 import time
-from typing import Callable
+from collections.abc import Callable
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
@@ -80,6 +80,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
+
 def _cors_origins() -> list[str]:
     raw = os.getenv("CORS_ORIGINS", "")
     if raw.strip():
@@ -117,6 +118,7 @@ app.include_router(admin_router)
 # -> Grafana reads from Prometheus
 # -> Grafana displays dashboards
 # """
+
 
 @app.get("/metrics")
 def metrics():

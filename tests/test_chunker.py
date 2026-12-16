@@ -25,7 +25,4 @@ def test_chunk_pages_preserves_page_number():
     assert chunks[0]["page_number"] == 1
     assert chunks[0]["chunk_index"] == 0
 
-    assert any(
-        chunk["page_number"] == 2
-        for chunk in chunks
-    )
+    assert any(chunk["page_number"] == 2 for chunk in chunks)

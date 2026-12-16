@@ -1,6 +1,5 @@
-from app.ingestion.pdf_loader import extract_text_from_pdf
 from app.ingestion.chunker import chunk_pages
-
+from app.ingestion.pdf_loader import extract_text_from_pdf
 
 PDF_PATH = "documents/asset_approval_policy.pdf"
 
@@ -15,7 +14,6 @@ print("Total chunks:", len(chunks))
 print("\nFirst 5 chunks:\n")
 
 for chunk in chunks[:5]:
-
     print("=" * 80)
 
     print("Page:", chunk["page_number"])

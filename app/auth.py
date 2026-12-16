@@ -1,6 +1,6 @@
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -30,8 +30,7 @@ if APP_ENV in ("prod", "production"):
     ]
     if _missing:
         raise RuntimeError(
-            "Missing required admin env vars in production: "
-            + ", ".join(_missing)
+            "Missing required admin env vars in production: " + ", ".join(_missing)
         )
 else:
     if not SECRET_KEY:
@@ -45,7 +44,7 @@ else:
 
 def create_access_token(username: str) -> str:
     expires_delta = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    expire = datetime.now(timezone.utc) + expires_delta
+    expire = datetime.now(UTC) + expires_delta
     to_encode = {"sub": username, "exp": expire}
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 

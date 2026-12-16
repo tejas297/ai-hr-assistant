@@ -102,7 +102,6 @@ def chunk_pages(
     global_chunk_index = 0
 
     for page in pages:
-
         page_number = page["page_number"]
         text = page["text"]
 
@@ -113,7 +112,6 @@ def chunk_pages(
         )
 
         for chunk in page_chunks:
-
             chunks.append(
                 {
                     "page_number": page_number,

@@ -2,7 +2,6 @@ from dotenv import load_dotenv
 
 from app.llm.groq_client import GroqClient
 
-
 load_dotenv()
 
 
