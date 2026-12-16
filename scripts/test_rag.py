@@ -4,14 +4,14 @@ from app.database.connection import SessionLocal
 from app.llm.groq_client import GroqClient
 from app.rag.rag_service import RAGService
 
-
 load_dotenv()
 
 
 # QUESTION = "What is the approval process for IT assets?" # test - 1
 # QUESTION = "What is the company's maternity leave policy?" # test - 2
 
-QUESTION = "The IT department must work with whom to develop an annual budget for IT assets?" # test - 2
+QUESTION = "The IT department must work with whom to develop an annual budget for IT assets?"  # test - 2
+
 
 def main():
 
@@ -38,10 +38,7 @@ def main():
         print("\n===== SOURCES =====")
 
         for source in response.sources:
-            print(
-                f"- {source.document_name}, "
-                f"Page {source.page_number}"
-            )
+            print(f"- {source.document_name}, Page {source.page_number}")
 
     finally:
         db.close()
@@ -49,8 +46,6 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
 
     """
     The below flow will be executed when the script is run:

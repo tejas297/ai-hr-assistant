@@ -5,7 +5,7 @@ import zipfile
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
- 
+
 from app.api.schemas import LoginRequest, LoginResponse, UploadError, UploadResponse
 from app.auth import authenticate_admin, create_access_token, get_current_admin
 from app.database.connection import SessionLocal
@@ -50,14 +50,14 @@ def extract_zip_file(zip_path: str, extract_dir: str) -> list[str]:
     try:
         with zipfile.ZipFile(zip_path, "r") as zip_ref:
             zip_ref.extractall(extract_dir)
-        
-        for root, dirs, files in os.walk(extract_dir):
+
+        for root, _dirs, files in os.walk(extract_dir):
             for file in files:
                 if file.lower().endswith(".pdf"):
                     pdf_paths.append(os.path.join(root, file))
     except zipfile.BadZipFile as e:
-        raise HTTPException(status_code=400, detail=f"Invalid zip file: {str(e)}")
-    
+        raise HTTPException(status_code=400, detail=f"Invalid zip file: {e!s}") from e
+
     return pdf_paths
 
 
@@ -69,23 +69,23 @@ def upload_document(
 ):
     """
     Upload a single PDF document.
-    
+
     The document will be chunked, embedded, and stored in the database.
     """
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="File must be a PDF")
-    
+
     temp_dir = tempfile.mkdtemp()
-    
+
     try:
         file_path = save_upload_file(file, temp_dir)
-        
+
         chunk_count = ingest_pdf(
             db=db,
             file_path=file_path,
             document_name=file.filename,
         )
-        
+
         return UploadResponse(
             success=True,
             message=f"Successfully ingested {file.filename}",
@@ -94,7 +94,9 @@ def upload_document(
         )
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Failed to ingest document: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to ingest document: {e!s}"
+        ) from e
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
 
@@ -107,16 +109,16 @@ def upload_documents(
 ):
     """
     Upload multiple PDF documents at once.
-    
+
     Each document will be chunked, embedded, and stored separately.
     """
     if not files:
         raise HTTPException(status_code=400, detail="No files provided")
-    
+
     temp_dir = tempfile.mkdtemp()
     results = []
     errors = []
-    
+
     try:
         for file in files:
             if not file.filename.lower().endswith(".pdf"):
@@ -127,16 +129,16 @@ def upload_documents(
                     )
                 )
                 continue
-            
+
             try:
                 file_path = save_upload_file(file, temp_dir)
-                
+
                 chunk_count = ingest_pdf(
                     db=db,
                     file_path=file_path,
                     document_name=file.filename,
                 )
-                
+
                 results.append(
                     UploadResponse(
                         success=True,
@@ -145,7 +147,7 @@ def upload_documents(
                         chunks_created=chunk_count,
                     )
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - map unexpected failures to HTTP responses
                 db.rollback()
                 errors.append(
                     UploadError(
@@ -153,10 +155,10 @@ def upload_documents(
                         error=str(e),
                     )
                 )
-        
+
         if not results and errors:
             raise HTTPException(status_code=400, detail=f"All files failed: {errors}")
-        
+
         return {
             "success": len(results) > 0,
             "uploaded": results,
@@ -175,36 +177,38 @@ def upload_zip(
 ):
     """
     Upload a zip file containing PDF documents.
-    
+
     All PDF files in the zip will be extracted, chunked, embedded, and stored.
     """
     if not file.filename.lower().endswith(".zip"):
         raise HTTPException(status_code=400, detail="File must be a zip archive")
-    
+
     temp_dir = tempfile.mkdtemp()
     extract_dir = os.path.join(temp_dir, "extracted")
     os.makedirs(extract_dir)
-    
+
     results = []
     errors = []
-    
+
     try:
         zip_path = save_upload_file(file, temp_dir)
         pdf_paths = extract_zip_file(zip_path, extract_dir)
-        
+
         if not pdf_paths:
-            raise HTTPException(status_code=400, detail="No PDF files found in zip archive")
-        
+            raise HTTPException(
+                status_code=400, detail="No PDF files found in zip archive"
+            )
+
         for pdf_path in pdf_paths:
             try:
                 document_name = os.path.basename(pdf_path)
-                
+
                 chunk_count = ingest_pdf(
                     db=db,
                     file_path=pdf_path,
                     document_name=document_name,
                 )
-                
+
                 results.append(
                     UploadResponse(
                         success=True,
@@ -213,7 +217,7 @@ def upload_zip(
                         chunks_created=chunk_count,
                     )
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - map unexpected failures to HTTP responses
                 db.rollback()
                 errors.append(
                     UploadError(
@@ -221,10 +225,10 @@ def upload_zip(
                         error=str(e),
                     )
                 )
-        
+
         if not results and errors:
             raise HTTPException(status_code=400, detail=f"No files processed: {errors}")
-        
+
         return {
             "success": len(results) > 0,
             "uploaded": results,
@@ -235,6 +239,8 @@ def upload_zip(
         raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Failed to process zip: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to process zip: {e!s}"
+        ) from e
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)

@@ -1,8 +1,7 @@
-from app.conversation.service import ConversationService
 from app.conversation.question_resolver import QuestionResolver
+from app.conversation.service import ConversationService
 from app.llm.groq_client import GroqClient
 from app.rag.rag_service import RAGService
-
 
 _conversation_service = ConversationService()
 

@@ -2,29 +2,46 @@ import logging
 import os
 import time
 
-from groq import Groq
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_groq import ChatGroq
 
 from app.llm.client import LLMClient
 from app.observability import record_llm_call, record_llm_error
 
 logger = logging.getLogger(__name__)
 
+MODEL = "openai/gpt-oss-20b"
+
+SYSTEM_INSTRUCTION = (
+    "Answer only with the final user-facing response. "
+    "Do not expose internal reasoning, analysis, or think blocks."
+)
+
 
 class GroqClient(LLMClient):
-
-    def __init__(self):
+    def __init__(self, model: str = MODEL, max_retries: int = 2):
         api_key = os.getenv("GROQ_API_KEY")
 
         if not api_key:
             raise ValueError("GROQ_API_KEY is not configured, please do it.")
 
-        self.client = Groq(api_key=api_key)
+        self.model = model
+        self.chat = ChatGroq(
+            model=model,
+            temperature=0,
+            max_retries=max_retries,
+            api_key=api_key,
+        )
+
+    @property
+    def runnable(self):
+        """Expose the LangChain chat model for LCEL chains."""
+        return self.chat
 
     def generate(self, prompt: str) -> str:
         if not prompt.strip():
             raise ValueError("Prompt cannot be empty")
 
-        model = "openai/gpt-oss-20b"
         prompt_size_chars = len(prompt)
         prompt_size_bytes = len(prompt.encode("utf-8"))
         logger.info(
@@ -37,27 +54,19 @@ class GroqClient(LLMClient):
         start = time.perf_counter()
 
         try:
-            response = self.client.chat.completions.create(
-                model=model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": (
-                            "Answer only with the final user-facing response. "
-                            "Do not expose internal reasoning, analysis, or think blocks."
-                        ),
-                    },
-                    {
-                        "role": "user",
-                        "content": prompt,
-                    }
-                ],
-                temperature=0,
+            message = self.chat.invoke(
+                [
+                    SystemMessage(content=SYSTEM_INSTRUCTION),
+                    HumanMessage(content=prompt),
+                ]
             )
-            output = response.choices[0].message.content
+            output = message.content
+            if not isinstance(output, str):
+                output = str(output)
+
             duration = time.perf_counter() - start
             record_llm_call(
-                model=model,
+                model=self.model,
                 prompt=prompt,
                 output=output,
                 duration_seconds=duration,
@@ -73,5 +82,5 @@ class GroqClient(LLMClient):
             return output
         except Exception as exc:
             duration = time.perf_counter() - start
-            record_llm_error(model=model, error=exc, duration_seconds=duration)
+            record_llm_error(model=self.model, error=exc, duration_seconds=duration)
             raise

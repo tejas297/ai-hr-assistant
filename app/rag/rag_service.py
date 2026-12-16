@@ -1,15 +1,16 @@
 import re
 import time
 
+from langchain_core.runnables import Runnable
 from sqlalchemy.orm import Session
 
 from app.conversation.question_resolver import QuestionResolver
 from app.llm.client import LLMClient
-from app.observability import record_rag_error, record_rag_query
-from app.rag.context_builder import build_context
-from app.rag.prompt_builder import build_prompt
+from app.observability import record_llm_call, record_rag_error, record_rag_query
+from app.rag.context_builder import build_context_from_documents
+from app.rag.prompt_builder import build_answer_chain, build_prompt
 from app.rag.schemas import RAGResponse, Source
-from app.retrieval.search import search_similar_chunks
+from app.retrieval.retriever import HRPolicyRetriever
 
 
 def split_reasoning(response: str) -> tuple[str, str]:
@@ -49,24 +50,28 @@ def split_reasoning(response: str) -> tuple[str, str]:
             if reasoning_text:
                 return second_part, reasoning_text
 
-    return answer or raw_response, "\n\n".join(block.strip() for block in reasoning_blocks)
+    return answer or raw_response, "\n\n".join(
+        block.strip() for block in reasoning_blocks
+    )
 
 
 class RAGService:
-
     def __init__(
         self,
         llm: LLMClient,
         question_resolver: QuestionResolver | None = None,
+        retriever=None,
     ):
         self.llm = llm
         self.question_resolver = question_resolver
+        self.retriever = retriever
 
     def answer(
         self,
         db: Session,
         question: str,
         history: str = "No previous conversation.",
+        history_messages=None,
     ) -> RAGResponse:
         start = time.perf_counter()
 
@@ -77,15 +82,13 @@ class RAGService:
                 search_question = self.question_resolver.resolve(
                     question=question,
                     history=history,
+                    history_messages=history_messages,
                 )
 
-            results = search_similar_chunks(
-                db=db,
-                query=search_question,
-                top_k=5,
-            )
+            retriever = self.retriever or HRPolicyRetriever(db=db)
+            documents = retriever.invoke(search_question)
 
-            if not results:
+            if not documents:
                 record_rag_query(
                     question=search_question,
                     results_count=0,
@@ -99,22 +102,45 @@ class RAGService:
                     sources=[],
                 )
 
-            context = build_context(results)
+            context = build_context_from_documents(documents)
 
-            prompt = build_prompt(
-                context=context,
-                question=search_question,
-            )
+            runnable = getattr(self.llm, "runnable", None)
 
-            answer, reasoning = split_reasoning(self.llm.generate(prompt))
+            if isinstance(runnable, Runnable):
+                chain = build_answer_chain(runnable)
+                llm_start = time.perf_counter()
+                raw_answer = chain.invoke(
+                    {
+                        "context": context,
+                        "question": search_question,
+                    }
+                )
+                record_llm_call(
+                    model=getattr(self.llm, "model", "unknown"),
+                    prompt=build_prompt(
+                        context=context,
+                        question=search_question,
+                    ),
+                    output=raw_answer,
+                    duration_seconds=time.perf_counter() - llm_start,
+                )
+                answer, reasoning = split_reasoning(raw_answer)
+            else:
+                prompt = build_prompt(
+                    context=context,
+                    question=search_question,
+                )
+
+                answer, reasoning = split_reasoning(self.llm.generate(prompt))
 
             sources = []
             seen = set()
 
-            for result in results:
+            for document in documents:
+                metadata = document.metadata or {}
                 source_key = (
-                    result.chunk.document_name,
-                    result.chunk.page_number,
+                    metadata.get("document_name", "unknown"),
+                    metadata.get("page_number", 0),
                 )
 
                 if source_key in seen:
@@ -124,14 +150,14 @@ class RAGService:
 
                 sources.append(
                     Source(
-                        document_name=result.chunk.document_name,
-                        page_number=result.chunk.page_number,
+                        document_name=source_key[0],
+                        page_number=source_key[1],
                     )
                 )
 
             record_rag_query(
                 question=search_question,
-                results_count=len(results),
+                results_count=len(documents),
                 duration_seconds=time.perf_counter() - start,
             )
 

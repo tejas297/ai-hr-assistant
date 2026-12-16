@@ -6,11 +6,10 @@ from app.api.dependencies import (
     get_rag_service,
 )
 from app.api.schemas import ChatRequest, ChatResponse
-from app.conversation.history import build_history
+from app.conversation.history import build_history, build_lc_messages
 from app.conversation.service import ConversationService
 from app.database.connection import SessionLocal
 from app.rag.rag_service import RAGService
-
 
 router = APIRouter()
 
@@ -29,26 +28,21 @@ def chat(
     request: ChatRequest,
     db: Session = Depends(get_db),
     rag_service: RAGService = Depends(get_rag_service),
-    conversation_service: ConversationService = Depends(
-        get_conversation_service
-    ),
+    conversation_service: ConversationService = Depends(get_conversation_service),
 ):
-    conversation = (
-        conversation_service.get_or_create_conversation(
-            db=db,
-            session_id=request.session_id,
-        )
+    conversation = conversation_service.get_or_create_conversation(
+        db=db,
+        session_id=request.session_id,
     )
 
-    history_messages = (
-        conversation_service.get_recent_messages(
-            db=db,
-            conversation_id=conversation.id,
-            limit=10,
-        )
+    history_messages = conversation_service.get_recent_messages(
+        db=db,
+        conversation_id=conversation.id,
+        limit=10,
     )
 
     history = build_history(history_messages)
+    lc_messages = build_lc_messages(history_messages)
 
     conversation_service.add_message(
         db=db,
@@ -57,13 +51,13 @@ def chat(
         content=request.question,
     )
 
-
     try:
-         result = rag_service.answer(
-        db=db,
-        question=request.question,
-        history=history,
-    )
+        result = rag_service.answer(
+            db=db,
+            question=request.question,
+            history=history,
+            history_messages=lc_messages,
+        )
     except Exception:
         db.rollback()
         raise

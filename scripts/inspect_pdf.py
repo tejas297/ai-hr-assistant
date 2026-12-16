@@ -1,6 +1,5 @@
 from app.ingestion.pdf_loader import extract_text_from_pdf
 
-
 PDF_PATH = "documents/asset_approval_policy.pdf"
 
 
