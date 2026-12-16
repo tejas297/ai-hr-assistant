@@ -5,12 +5,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 
-load_dotenv()
+load_dotenv()  
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL is not configured")
+    raise RuntimeError("DATABASE_URL is not configured, please configure")
 
 
 engine = create_engine( 

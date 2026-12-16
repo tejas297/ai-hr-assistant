@@ -83,17 +83,26 @@ app = FastAPI(
 def _cors_origins() -> list[str]:
     raw = os.getenv("CORS_ORIGINS", "")
     if raw.strip():
-        return [o.strip() for o in raw.split(",") if o.strip()]
+        origins = []
+        for part in raw.split(","):
+            origin = part.strip().rstrip("/")
+            if origin:
+                origins.append(origin)
+        if origins:
+            return origins
     return [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
 
 
+CORS_ORIGINS = _cors_origins()
+logger.info("CORS allowed origins: %s", CORS_ORIGINS)
+
 app.add_middleware(ObservabilityMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_cors_origins(),
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
