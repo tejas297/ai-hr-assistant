@@ -5,6 +5,7 @@ from langchain_core.runnables import Runnable
 from sqlalchemy.orm import Session
 
 from app.conversation.question_resolver import QuestionResolver
+from app.conversation.smalltalk import build_reply, detect_intent
 from app.llm.client import LLMClient
 from app.observability import record_llm_call, record_rag_error, record_rag_query
 from app.rag.context_builder import build_context_from_documents
@@ -77,6 +78,25 @@ class RAGService:
         start = time.perf_counter()
 
         try:
+            intent = detect_intent(question)
+
+            if intent is not None:
+                suggestions = (
+                    list_available_topics(db)
+                    if intent in ("greeting", "identity")
+                    else []
+                )
+                record_rag_query(
+                    question=question,
+                    results_count=0,
+                    duration_seconds=time.perf_counter() - start,
+                )
+                return RAGResponse(
+                    answer=build_reply(intent, question),
+                    sources=[],
+                    suggestions=suggestions,
+                )
+
             search_question = question
 
             if self.question_resolver is not None:
