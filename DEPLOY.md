@@ -17,9 +17,9 @@ so no AWS keys are stored anywhere.
    script output: `AWS_DEPLOY_ROLE_ARN`, `ECS_EXECUTION_ROLE_ARN`,
    `ECS_INFRASTRUCTURE_ROLE_ARN`, `DATABASE_URL`, `GROQ_API_KEY`,
    `JWT_SECRET_KEY` (`openssl rand -hex 32`), `ADMIN_USERNAME`,
-   `ADMIN_PASSWORD`. Add variable `CORS_ORIGINS` with the CloudFront URL
-   once the frontend exists (until then any push deploys with localhost CORS,
-   so set it right after the frontend bootstrap).
+   `ADMIN_PASSWORD`, `CORS_ORIGINS` (the CloudFront URL, e.g.
+   `https://<your-cloudfront-domain>`). Set it once the frontend exists;
+   until then any push deploys with localhost CORS.
 
 ## Deploy
 

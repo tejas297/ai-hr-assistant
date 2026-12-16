@@ -88,5 +88,5 @@ jobs:
               {"name":"JWT_SECRET_KEY","value":"${{ secrets.JWT_SECRET_KEY }}"},
               {"name":"ADMIN_USERNAME","value":"${{ secrets.ADMIN_USERNAME }}"},
               {"name":"ADMIN_PASSWORD","value":"${{ secrets.ADMIN_PASSWORD }}"},
-              {"name":"CORS_ORIGINS","value":"${{ vars.CORS_ORIGINS }}"}
+              {"name":"CORS_ORIGINS","value":"${{ secrets.CORS_ORIGINS }}"}
             ]

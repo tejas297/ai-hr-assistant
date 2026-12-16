@@ -251,8 +251,8 @@ Done. Next steps (see DEPLOY.md for details):
      JWT_SECRET_KEY             = <long random string, e.g. openssl rand -hex 32>
      ADMIN_USERNAME             = <admin username>
      ADMIN_PASSWORD             = <admin password>
-   and this VARIABLE:
      CORS_ORIGINS               = https://<your-cloudfront-domain>
+   (all values above go under the environment's Secrets tab)
 
 3. Push to main. The test job runs first; deploy runs only if tests pass.
 EOF
