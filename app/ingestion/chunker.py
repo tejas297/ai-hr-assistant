@@ -1,3 +1,74 @@
+SEPARATORS = ["\n\n", "\n", ". ", "? ", "! ", "; ", " ", ""]
+
+
+def _recursive_split(
+    text: str,
+    separators: list[str],
+    chunk_size: int,
+) -> list[str]:
+    """Split text at the coarsest available boundary until every piece fits."""
+    if not text.strip():
+        return []
+
+    if len(text) <= chunk_size:
+        return [text.strip()]
+
+    for index, separator in enumerate(separators):
+        if separator and separator in text:
+            splits: list[str] = []
+            for part in text.split(separator):
+                splits.extend(
+                    _recursive_split(part, separators[index + 1 :], chunk_size)
+                )
+            return [split for split in splits if split]
+
+    step = chunk_size
+    return [
+        text[position : position + step].strip()
+        for position in range(0, len(text), step)
+        if text[position : position + step].strip()
+    ]
+
+
+def _merge_splits(
+    splits: list[str],
+    chunk_size: int,
+    overlap: int,
+    joiner: str = " ",
+) -> list[str]:
+    """Greedily merge small splits into chunks, keeping overlap between them."""
+    chunks = []
+    current: list[str] = []
+    current_length = 0
+
+    for split in splits:
+        split = split.strip()
+        if not split:
+            continue
+
+        extra = len(joiner) if current else 0
+
+        if current and current_length + extra + len(split) > chunk_size:
+            chunks.append(joiner.join(current))
+
+            while current and current_length > overlap:
+                removed = current.pop(0)
+                current_length -= len(removed) + len(joiner)
+
+            if not current:
+                current_length = 0
+
+        if current:
+            current_length += len(joiner)
+        current.append(split)
+        current_length += len(split)
+
+    if current:
+        chunks.append(joiner.join(current))
+
+    return chunks
+
+
 def chunk_text(
     text: str,
     chunk_size: int = 1000,
@@ -7,21 +78,17 @@ def chunk_text(
     if overlap >= chunk_size:
         raise ValueError("overlap must be smaller than chunk_size")
 
-    chunks = []
+    splits = _recursive_split(
+        text=text,
+        separators=SEPARATORS,
+        chunk_size=chunk_size,
+    )
 
-    start = 0
-
-    while start < len(text):
-        end = start + chunk_size
-
-        chunk = text[start:end]
-
-        if chunk.strip():
-            chunks.append(chunk.strip())
-
-        start += chunk_size - overlap
-
-    return chunks
+    return _merge_splits(
+        splits=splits,
+        chunk_size=chunk_size,
+        overlap=overlap,
+    )
 
 
 def chunk_pages(

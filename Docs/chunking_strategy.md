@@ -1,9 +1,13 @@
 # chunking strategy
 
-Token/character-based chunking with overlap.
+Recursive character chunking with overlap.
 
 Chunk size: 1000 characters
-Overlap:    200 characters
+Overlap:    200 characters (approximate)
+
+Splitting prefers paragraph breaks, then newlines, then sentence ends
+(`.`, `?`, `!`), then `;`, spaces, and only as a last resort a hard cut.
+Small pieces are greedily merged back up toward the chunk size.
 
 
 Structure of chunk :
